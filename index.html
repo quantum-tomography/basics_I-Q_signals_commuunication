@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Lecture: I/Q Signals in Communications</title>
+    <style>
+        /* Modern, clean CSS variables with automatic light/dark mode support */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --accent-i: #2563eb;       /* Blue for In-Phase (I) */
+            --accent-i-bg: rgba(37, 99, 235, 0.1);
+            --accent-q: #dc2626;       /* Red for Quadrature (Q) */
+            --accent-q-bg: rgba(220, 38, 38, 0.1);
+            --accent-rf: #059669;      /* Emerald for Combined RF Signal */
+            --accent-rf-bg: rgba(5, 150, 105, 0.1);
+            --accent-main: #4f46e5;
+            --accent-main-hover: #4338ca;
+            --canvas-bg: #ffffff;
+            --grid-line: #e2e8f0;
+            --axis-line: #94a3b8;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            --radius: 12px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #0b1120;
+                --bg-secondary: #1e293b;
+                --bg-tertiary: #0f172a;
+                --text-primary: #f8fafc;
+                --text-secondary: #cbd5e1;
+                --text-muted: #94a3b8;
+                --border-color: #334155;
+                --accent-i: #3b82f6;
+                --accent-i-bg: rgba(59, 130, 246, 0.15);
+                --accent-q: #f87171;
+                --accent-q-bg: rgba(248, 113, 113, 0.15);
+                --accent-rf: #10b981;
+                --accent-rf-bg: rgba(16, 185, 129, 0.15);
+                --accent-main: #6366f1;
+                --accent-main-hover: #818cf8;
+                --canvas-bg: #0f172a;
+                --grid-line: #1e293b;
+                --axis-line: #475569;
+                --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding-bottom: 4rem;
+        }
+
+        /* Header & Navigation */
+        header {
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: var(--shadow);
+        }
+
+        .header-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, var(--accent-i), var(--accent-q));
+            color: white;
+            font-weight: 800;
+            padding: 0.35rem 0.65rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .brand h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        nav {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 0.4rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        nav a:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* Main Layout */
+        main {
+            max-width: 1100px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+        }
+
+        .hero {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .hero h2 {
+            font-size: 1.85rem;
+            margin-bottom: 0.75rem;
+            line-height: 1.25;
+        }
+
+        .hero p {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            max-width: 800px;
+        }
+
+        /* Lecture Section Cards */
+        section.card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            scroll-margin-top: 5rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .step-num {
+            background-color: var(--accent-main);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+
+        .section-header h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .explanation {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            font-size: 0.98rem;
+        }
+
+        .explanation p {
+            margin-bottom: 0.75rem;
+        }
+
+        /* Math Formula Box */
+        .math-box {
+            background-color: var(--bg-tertiary);
+            border-left: 4px solid var(--accent-main);
+            padding: 1rem 1.25rem;
+            border-radius: 0 8px 8px 0;
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1.15rem;
+            margin: 1rem 0 1.5rem 0;
+            overflow-x: auto;
+            color: var(--text-primary);
+        }
+
+        .math-box span.i-color { color: var(--accent-i); font-weight: bold; }
+        .math-box span.q-color { color: var(--accent-q); font-weight: bold; }
+        .math-box span.rf-color { color: var(--accent-rf); font-weight: bold; }
+
+        /* Grid for Interactive Content */
+        .interactive-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 820px) {
+            .interactive-grid.two-col {
+                grid-template-columns: 1.4fr 1fr;
+            }
+            .interactive-grid.equal-col {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .canvas-wrapper {
+            background-color: var(--canvas-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            width: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none; /* Prevents scrolling when dragging on canvas */
+        }
+
+        /* Controls & Readouts */
+        .controls-panel {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+            justify-content: space-between;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--accent-main);
+        }
+
+        input[type="range"].slider-i { accent-color: var(--accent-i); }
+        input[type="range"].slider-q { accent-color: var(--accent-q); }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        button {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.55rem 0.95rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        button:hover {
+            border-color: var(--accent-main);
+            color: var(--accent-main);
+        }
+
+        button.primary {
+            background-color: var(--accent-main);
+            color: white;
+            border-color: var(--accent-main);
+        }
+
+        button.primary:hover {
+            background-color: var(--accent-main-hover);
+            color: white;
+        }
+
+        button.active {
+            background-color: var(--accent-main);
+            color: white;
+            border-color: var(--accent-main);
+        }
+
+        /* Live Telemetry Readout Pills */
+        .readout-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.65rem;
+        }
+
+        .readout-box {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.65rem 0.85rem;
+        }
+
+        .readout-box.i-box { border-left: 3px solid var(--accent-i); }
+        .readout-box.q-box { border-left: 3px solid var(--accent-q); }
+        .readout-box.rf-box { border-left: 3px solid var(--accent-rf); }
+
+        .readout-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .readout-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-top: 0.15rem;
+        }
+
+        /* Legend Pills */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Block Diagram Styling */
+        .diagram-container {
+            overflow-x: auto;
+            padding: 1rem 0;
+        }
+
+        svg.block-diagram {
+            width: 100%;
+            min-width: 720px;
+            height: auto;
+            display: block;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-top: 2rem;
+            padding: 0 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="brand">
+                <span class="brand-badge">I / Q</span>
+                <h1>Digital Communications Lecture</h1>
+            </div>
+            <nav>
+                <a href="#sec-phasor">1. Phasors &amp; Euler</a>
+                <a href="#sec-waveforms">2. I/Q Waveforms</a>
+                <a href="#sec-constellation">3. Constellation &amp; QAM</a>
+                <a href="#sec-architecture">4. Modulator Architecture</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Intro -->
+        <div class="hero">
+            <h2>Understanding I/Q (In-Phase &amp; Quadrature) Signals</h2>
+            <p>
+                Modern wireless systems—from Wi-Fi and 5G to Bluetooth and satellite links—encode digital data onto radio waves by manipulating two orthogonal (90° out-of-phase) carrier waves: <strong>In-Phase (I)</strong> and <strong>Quadrature (Q)</strong>. Explore the interactive simulations below to build an intuitive visual understanding of how I/Q modulation works.
+            </p>
+        </div>
+
+        <!-- SECTION 1: PHASORS & EULER'S FORMULA -->
+        <section id="sec-phasor" class="card">
+            <div class="section-header">
+                <span class="step-num">1</span>
+                <h3>Phasors &amp; Euler's Formula</h3>
+            </div>
+            <div class="explanation">
+                <p>
+                    Instead of tracking oscillating trigonometric waves directly, engineers represent radio signals as a <strong>rotating vector (phasor)</strong> in the complex plane. By <strong>Euler's Formula</strong>, a vector of magnitude <em>A</em> rotating at angular frequency &omega; = 2&pi;<em>f</em> projects onto two perpendicular axes:
+                </p>
+                <div class="math-box">
+                    A &middot; e<sup>j(&omega;t + &phi;)</sup> = <span class="i-color">I(t)</span> + j<span class="q-color">Q(t)</span> = <span class="i-color">A cos(&omega;t + &phi;)</span> + j<span class="q-color">A sin(&omega;t + &phi;)</span>
+                </div>
+                <p>
+                    The horizontal projection is the <strong>In-Phase (I)</strong> component (cosine), and the vertical projection is the <strong>Quadrature (Q)</strong> component (sine). Notice how Q lags behind I by exactly 90° (&pi;/2 radians).
+                </p>
+            </div>
+
+            <div class="interactive-grid two-col">
+                <div class="canvas-wrapper" style="height: 330px;">
+                    <canvas id="phasorCanvas"></canvas>
+                </div>
+
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Rotation Speed (&omega;)</span>
+                            <span id="phasorSpeedVal">1.0x</span>
+                        </div>
+                        <input type="range" id="phasorSpeed" min="0" max="2.5" step="0.1" value="1.0">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>Manual Phase Angle (&theta;)</span>
+                            <span id="phasorAngleVal">45°</span>
+                        </div>
+                        <input type="range" id="phasorAngle" min="0" max="360" step="1" value="45">
+                    </div>
+
+                    <div class="btn-row">
+                        <button id="phasorPlayBtn" class="primary">Pause Rotation</button>
+                        <button id="phasorStepBtn">+45° Step</button>
+                    </div>
+
+                    <div class="readout-grid">
+                        <div class="readout-box i-box">
+                            <div class="readout-title">I = cos(&theta;)</div>
+                            <div class="readout-val" id="phasorIReadout">0.707</div>
+                        </div>
+                        <div class="readout-box q-box">
+                            <div class="readout-title">Q = sin(&theta;)</div>
+                            <div class="readout-val" id="phasorQReadout">0.707</div>
+                        </div>
+                    </div>
+
+                    <div class="legend">
+                        <div class="legend-item"><span class="dot" style="background: var(--accent-i);"></span> I (Real / Cosine)</div>
+                        <div class="legend-item"><span class="dot" style="background: var(--accent-q);"></span> Q (Imag / Sine)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: TIME-DOMAIN WAVEFORMS -->
+        <section id="sec-waveforms" class="card">
+            <div class="section-header">
+                <span class="step-num">2</span>
+                <h3>Combining I &amp; Q in the Time Domain</h3>
+            </div>
+            <div class="explanation">
+                <p>
+                    Why do we need both cosine and sine? Because by simply scaling the amplitudes of a <strong>cosine wave (I)</strong> and a <strong>sine wave (Q)</strong> and adding them together, we can synthesize a single RF wave with <em>any</em> desired amplitude <em>A</em> and phase shift &phi;—without ever needing variable delay lines!
+                </p>
+                <div class="math-box">
+                    <span class="rf-color">s(t)</span> = <span class="i-color">I &middot; cos(2&pi;f<sub>c</sub>t)</span> &minus; <span class="q-color">Q &middot; sin(2&pi;f<sub>c</sub>t)</span> = <span class="rf-color">A &middot; cos(2&pi;f<sub>c</sub>t + &phi;)</span>
+                    <br>
+                    <small style="color: var(--text-muted); font-family: sans-serif; font-size: 0.85rem;">
+                        where Amplitude A = &radic;(I&sup2; + Q&sup2;) &nbsp;|&nbsp; Phase &phi; = atan2(Q, I)
+                    </small>
+                </div>
+                <p>
+                    Adjust the <strong>I</strong> and <strong>Q</strong> sliders below. Watch how changing the relative balance of the blue (I) and red (Q) waves shifts the peak position (phase) and height (amplitude) of the green combined RF signal.
+                </p>
+            </div>
+
+            <div class="interactive-grid two-col">
+                <div class="canvas-wrapper" style="height: 340px;">
+                    <canvas id="waveCanvas"></canvas>
+                </div>
+
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span style="color: var(--accent-i);">In-Phase Amplitude (I)</span>
+                            <span id="waveIVal">0.80</span>
+                        </div>
+                        <input type="range" id="waveISlider" class="slider-i" min="-1" max="1" step="0.05" value="0.8">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span style="color: var(--accent-q);">Quadrature Amplitude (Q)</span>
+                            <span id="waveQVal">0.60</span>
+                        </div>
+                        <input type="range" id="waveQSlider" class="slider-q" min="-1" max="1" step="0.05" value="0.6">
+                    </div>
+
+                    <div class="btn-row">
+                        <button onclick="setWavePreset(1, 0)">Pure I (0°)</button>
+                        <button onclick="setWavePreset(0, 1)">Pure Q (90°)</button>
+                        <button onclick="setWavePreset(-1, 0)">-I (180°)</button>
+                        <button onclick="setWavePreset(0.71, 0.71)">45° Mix</button>
+                    </div>
+
+                    <div class="readout-grid">
+                        <div class="readout-box rf-box">
+                            <div class="readout-title">RF Amplitude (A)</div>
+                            <div class="readout-val" id="waveAmpReadout">1.00</div>
+                        </div>
+                        <div class="readout-box rf-box">
+                            <div class="readout-title">RF Phase (&phi;)</div>
+                            <div class="readout-val" id="wavePhaseReadout">36.9°</div>
+                        </div>
+                    </div>
+
+                    <div class="legend">
+                        <div class="legend-item"><span class="dot" style="background: var(--accent-i);"></span> I&middot;cos(&omega;t)</div>
+                        <div class="legend-item"><span class="dot" style="background: var(--accent-q);"></span> -Q&middot;sin(&omega;t)</div>
+                        <div class="legend-item"><span class="dot" style="background: var(--accent-rf);"></span> Combined RF</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: IQ CONSTELLATION DIAGRAM -->
+        <section id="sec-constellation" class="card">
+            <div class="section-header">
+                <span class="step-num">3</span>
+                <h3>IQ Constellation Diagram &amp; QAM Playground</h3>
+            </div>
+            <div class="explanation">
+                <p>
+                    In digital communications, we map groups of bits to specific <strong>(I, Q) coordinate pairs</strong> called <em>symbols</em>. Plotting all valid symbols on the I-Q plane creates a <strong>Constellation Diagram</strong>:
+                </p>
+                <ul style="margin-left: 1.5rem; margin-bottom: 0.75rem;">
+                    <li><strong>QPSK (Quadrature Phase Shift Keying):</strong> 4 symbols (2 bits per symbol), all at equal distance from the origin, differing only in phase (45°, 135°, 225°, 315°).</li>
+                    <li><strong>16-QAM (Quadrature Amplitude Modulation):</strong> 16 symbols (4 bits per symbol) arranged in a 4&times;4 grid, varying both amplitude and phase simultaneously to double data throughput.</li>
+                </ul>
+                <p>
+                    <strong>Try it:</strong> Click any symbol on the constellation diagram—or drag the cursor anywhere across the plane—to transmit that symbol and inspect its live modulated RF waveform!
+                </p>
+            </div>
+
+            <div class="controls-panel" style="margin-bottom: 1.5rem;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+                    <div class="btn-row">
+                        <button id="modeQpskBtn" class="active" onclick="setConstellationMode('QPSK')">QPSK (2 bits/sym)</button>
+                        <button id="mode16QamBtn" onclick="setConstellationMode('16QAM')">16-QAM (4 bits/sym)</button>
+                    </div>
+                    <div class="btn-row">
+                        <button id="noiseToggleBtn" onclick="toggleNoise()">Channel Noise (AWGN): OFF</button>
+                        <button onclick="sendRandomSymbol()">Random Symbol</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="interactive-grid equal-col">
+                <div>
+                    <div class="canvas-wrapper" style="height: 340px;">
+                        <canvas id="constellationCanvas"></canvas>
+                    </div>
+                    <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.4rem; text-align: center;">
+                        Click or drag anywhere on the I-Q plane above
+                    </p>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="canvas-wrapper" style="height: 220px;">
+                        <canvas id="constWaveCanvas"></canvas>
+                    </div>
+
+                    <div class="readout-grid">
+                        <div class="readout-box">
+                            <div class="readout-title">Decoded Bits</div>
+                            <div class="readout-val" id="constBitsReadout" style="color: var(--accent-main);">11</div>
+                        </div>
+                        <div class="readout-box">
+                            <div class="readout-title">(I, Q) Coordinates</div>
+                            <div class="readout-val" id="constIQReadout">(+0.71, +0.71)</div>
+                        </div>
+                        <div class="readout-box rf-box">
+                            <div class="readout-title">Magnitude |A|</div>
+                            <div class="readout-val" id="constMagReadout">1.00</div>
+                        </div>
+                        <div class="readout-box rf-box">
+                            <div class="readout-title">Phase Angle (&phi;)</div>
+                            <div class="readout-val" id="constPhaseReadout">45.0°</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: HARDWARE ARCHITECTURE -->
+        <section id="sec-architecture" class="card">
+            <div class="section-header">
+                <span class="step-num">4</span>
+                <h3>Quadrature Modulator &amp; Demodulator Architecture</h3>
+            </div>
+            <div class="explanation">
+                <p>
+                    How do radios actually generate and recover I and Q signals in hardware or Software-Defined Radio (SDR)?
+                </p>
+                <p>
+                    <strong>Transmitter (Modulator):</strong> Digital bits are split into two baseband streams, <em>I(t)</em> and <em>Q(t)</em>, converted to analog voltages via DACs, and multiplied by a Local Oscillator (LO). The I branch multiplies by <code>cos(&omega;<sub>c</sub>t)</code>, while the Q branch shifts the LO by 90° to multiply by <code>-sin(&omega;<sub>c</sub>t)</code>. Summing them yields the transmitted RF signal.
+                </p>
+                <p>
+                    <strong>Receiver (Demodulator):</strong> The incoming RF signal is split into two paths and multiplied by the same <code>cos(&omega;<sub>c</sub>t)</code> and <code>-sin(&omega;<sub>c</sub>t)</code> carriers. Low-Pass Filters (LPF) remove the high-frequency 2&omega;<sub>c</sub> mixing products, cleanly recovering the original baseband <em>I(t)</em> and <em>Q(t)</em> signals!
+                </p>
+            </div>
+
+            <div class="diagram-container">
+                <svg class="block-diagram" viewBox="0 0 860 280" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                        </marker>
+                        <marker id="arrow-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+                        </marker>
+                        <marker id="arrow-q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+                        </marker>
+                        <marker id="arrow-rf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+                        </marker>
+                    </defs>
+
+                    <!-- Divider between TX and RX -->
+                    <line x1="430" y1="15" x2="430" y2="265" stroke="#94a3b8" stroke-dasharray="6,6" stroke-width="1.5"/>
+                    <text x="215" y="24" text-anchor="middle" fill="#64748b" font-size="13" font-weight="bold">QUADRATURE TRANSMITTER (TX)</text>
+                    <text x="645" y="24" text-anchor="middle" fill="#64748b" font-size="13" font-weight="bold">QUADRATURE RECEIVER (RX)</text>
+
+                    <!-- TX SIDE -->
+                    <!-- Bit Mapper -->
+                    <rect x="20" y="95" width="75" height="90" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="2"/>
+                    <text x="57" y="136" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Symbol</text>
+                    <text x="57" y="152" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Mapper</text>
+
+                    <!-- I Path TX -->
+                    <line x1="95" y1="115" x2="175" y2="115" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
+                    <text x="135" y="107" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="bold">I(t)</text>
+                    <circle cx="195" cy="115" r="16" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                    <text x="195" y="120" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+
+                    <!-- Q Path TX -->
+                    <line x1="95" y1="165" x2="175" y2="165" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
+                    <text x="135" y="183" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">Q(t)</text>
+                    <circle cx="195" cy="165" r="16" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+                    <text x="195" y="170" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+
+                    <!-- TX LO -->
+                    <rect x="155" y="215" width="80" height="36" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+                    <text x="195" y="237" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LO cos(&omega;t)</text>
+                    <line x1="195" y1="215" x2="195" y2="185" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+                    <text x="225" y="203" fill="#ef4444" font-size="10" font-weight="bold">-90°</text>
+
+                    <!-- TX Summer -->
+                    <line x1="211" y1="115" x2="275" y2="132" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
+                    <line x1="211" y1="165" x2="275" y2="148" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
+                    <circle cx="295" cy="140" r="18" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+                    <text x="295" y="146" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="bold">+</text>
+
+                    <!-- RF Output -->
+                    <line x1="313" y1="140" x2="405" y2="140" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-rf)"/>
+                    <text x="360" y="130" text-anchor="middle" fill="#10b981" font-size="12" font-weight="bold">RF Signal</text>
+
+                    <!-- RX SIDE -->
+                    <!-- RF Input Splitter -->
+                    <line x1="455" y1="140" x2="520" y2="140" stroke="#10b981" stroke-width="2.5"/>
+                    <circle cx="520" cy="140" r="4" fill="#10b981"/>
+                    <line x1="520" y1="140" x2="565" y2="115" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-rf)"/>
+                    <line x1="520" y1="140" x2="565" y2="165" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-rf)"/>
+
+                    <!-- RX Mixers -->
+                    <circle cx="585" cy="115" r="16" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                    <text x="585" y="120" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+
+                    <circle cx="585" cy="165" r="16" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+                    <text x="585" y="170" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+
+                    <!-- RX LO -->
+                    <rect x="545" y="215" width="80" height="36" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+                    <text x="585" y="237" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LO cos(&omega;t)</text>
+                    <line x1="585" y1="215" x2="585" y2="185" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+                    <text x="615" y="203" fill="#ef4444" font-size="10" font-weight="bold">-90°</text>
+
+                    <!-- Low Pass Filters -->
+                    <line x1="601" y1="115" x2="645" y2="115" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
+                    <rect x="650" y="99" width="55" height="32" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                    <text x="677" y="119" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LPF</text>
+
+                    <line x1="601" y1="165" x2="645" y2="165" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
+                    <rect x="650" y="149" width="55" height="32" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+                    <text x="677" y="169" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LPF</text>
+
+                    <!-- Demapper -->
+                    <line x1="705" y1="115" x2="755" y2="115" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
+                    <text x="730" y="107" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="bold">I(t)</text>
+                    <line x1="705" y1="165" x2="755" y2="165" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
+                    <text x="730" y="183" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">Q(t)</text>
+
+                    <rect x="760" y="95" width="80" height="90" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="2"/>
+                    <text x="800" y="136" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Symbol</text>
+                    <text x="800" y="152" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Decoder</text>
+                </svg>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Interactive Digital Communications Lecture &bull; Built with Vanilla HTML5, CSS3 &amp; JavaScript Canvas &bull; Ready for GitHub Pages
+    </footer>
+
+    <script>
+        /**
+         * Utility to handle High-DPI (Retina) scaling on HTML5 Canvases
+         */
+        function setupCanvas(canvas) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+                canvas.width = Math.round(rect.width * dpr);
+                canvas.height = Math.round(rect.height * dpr);
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, width: rect.width, height: rect.height };
+        }
+
+        function getThemeColors() {
+            const styles = getComputedStyle(document.documentElement);
+            return {
+                i: styles.getPropertyValue('--accent-i').trim(),
+                q: styles.getPropertyValue('--accent-q').trim(),
+                rf: styles.getPropertyValue('--accent-rf').trim(),
+                main: styles.getPropertyValue('--accent-main').trim(),
+                grid: styles.getPropertyValue('--grid-line').trim(),
+                axis: styles.getPropertyValue('--axis-line').trim(),
+                text: styles.getPropertyValue('--text-primary').trim(),
+                muted: styles.getPropertyValue('--text-muted').trim()
+            };
+        }
+
+        /* =========================================================================
+           1. PHASOR & EULER'S FORMULA SIMULATION
+           ========================================================================= */
+        const phasorCanvas = document.getElementById('phasorCanvas');
+        const phasorSpeedSlider = document.getElementById('phasorSpeed');
+        const phasorAngleSlider = document.getElementById('phasorAngle');
+        const phasorPlayBtn = document.getElementById('phasorPlayBtn');
+        const phasorStepBtn = document.getElementById('phasorStepBtn');
+
+        let phasorState = {
+            angleRad: Math.PI / 4, // 45 degrees
+            speed: 1.0,
+            playing: true,
+            lastTime: performance.now()
+        };
+
+        phasorSpeedSlider.addEventListener('input', (e) => {
+            phasorState.speed = parseFloat(e.target.value);
+            document.getElementById('phasorSpeedVal').textContent = phasorState.speed.toFixed(1) + 'x';
+        });
+
+        phasorAngleSlider.addEventListener('input', (e) => {
+            phasorState.playing = false;
+            phasorPlayBtn.textContent = 'Resume Rotation';
+            phasorPlayBtn.classList.remove('primary');
+            const deg = parseFloat(e.target.value);
+            phasorState.angleRad = (deg * Math.PI) / 180;
+            updatePhasorReadouts();
+        });
+
+        phasorPlayBtn.addEventListener('click', () => {
+            phasorState.playing = !phasorState.playing;
+            phasorPlayBtn.textContent = phasorState.playing ? 'Pause Rotation' : 'Resume Rotation';
+            phasorPlayBtn.classList.toggle('primary', phasorState.playing);
+            phasorState.lastTime = performance.now();
+        });
+
+        phasorStepBtn.addEventListener('click', () => {
+            phasorState.playing = false;
+            phasorPlayBtn.textContent = 'Resume Rotation';
+            phasorPlayBtn.classList.remove('primary');
+            phasorState.angleRad = (phasorState.angleRad + Math.PI / 4) % (2 * Math.PI);
+            updatePhasorReadouts();
+        });
+
+        function updatePhasorReadouts() {
+            let deg = ((phasorState.angleRad * 180) / Math.PI) % 360;
+            if (deg < 0) deg += 360;
+            phasorAngleSlider.value = Math.round(deg);
+            document.getElementById('phasorAngleVal').textContent = Math.round(deg) + '°';
+            document.getElementById('phasorIReadout').textContent = Math.cos(phasorState.angleRad).toFixed(3);
+            document.getElementById('phasorQReadout').textContent = Math.sin(phasorState.angleRad).toFixed(3);
+        }
+
+        function drawPhasor(now) {
+            const dt = (now - phasorState.lastTime) / 1000;
+            phasorState.lastTime = now;
+
+            if (phasorState.playing) {
+                phasorState.angleRad = (phasorState.angleRad + dt * 1.4 * phasorState.speed) % (2 * Math.PI);
+                updatePhasorReadouts();
+            }
+
+            const { ctx, width, height } = setupCanvas(phasorCanvas);
+            const colors = getThemeColors();
+            ctx.clearRect(0, 0, width, height);
+
+            // Layout: Left side = Unit Circle, Right side = Unrolled Waveforms
+            const circleCenterX = Math.min(width * 0.28, 150);
+            const circleCenterY = height * 0.5;
+            const radius = Math.min(circleCenterX - 28, height * 0.36);
+
+            const waveStartX = circleCenterX + radius + 35;
+            const waveWidth = width - waveStartX - 20;
+
+            // Draw Unit Circle Grid & Axes
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(circleCenterX, circleCenterY, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = colors.axis;
+            ctx.beginPath();
+            ctx.moveTo(circleCenterX - radius - 12, circleCenterY);
+            ctx.lineTo(circleCenterX + radius + 12, circleCenterY);
+            ctx.moveTo(circleCenterX, circleCenterY - radius - 12);
+            ctx.lineTo(circleCenterX, circleCenterY + radius + 12);
+            ctx.stroke();
+
+            // Axis labels
+            ctx.fillStyle = colors.muted;
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('+I', circleCenterX + radius + 14, circleCenterY + 4);
+            ctx.fillText('+Q', circleCenterX - 8, circleCenterY - radius - 15);
+
+            // Phasor tip coordinates
+            const cosVal = Math.cos(phasorState.angleRad);
+            const sinVal = Math.sin(phasorState.angleRad);
+            const tipX = circleCenterX + cosVal * radius;
+            const tipY = circleCenterY - sinVal * radius;
+
+            // Projection lines to I and Q axes
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = colors.i;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(tipX, circleCenterY);
+            ctx.stroke();
+
+            ctx.strokeStyle = colors.q;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(circleCenterX, tipY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Highlighted I and Q vectors along axes
+            ctx.strokeStyle = colors.i;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(circleCenterX, circleCenterY);
+            ctx.lineTo(tipX, circleCenterY);
+            ctx.stroke();
+
+            ctx.strokeStyle = colors.q;
+            ctx.beginPath();
+            ctx.moveTo(circleCenterX, circleCenterY);
+            ctx.lineTo(circleCenterX, tipY);
+            ctx.stroke();
+
+            // Rotating Phasor Vector
+            ctx.strokeStyle = colors.main;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(circleCenterX, circleCenterY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            // Tip dot
+            ctx.fillStyle = colors.main;
+            ctx.beginPath();
+            ctx.arc(tipX, tipY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw Unrolled I & Q Waves on Right Side if space permits
+            if (waveWidth > 60) {
+                // Center axis
+                ctx.strokeStyle = colors.axis;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(waveStartX, circleCenterY);
+                ctx.lineTo(waveStartX + waveWidth, circleCenterY);
+                ctx.stroke();
+
+                // Dashed guide from tipY to wave start
+                ctx.setLineDash([3, 3]);
+                ctx.strokeStyle = colors.q;
+                ctx.beginPath();
+                ctx.moveTo(tipX, tipY);
+                ctx.lineTo(waveStartX, tipY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Plot Q = sin(theta - x)
+                ctx.strokeStyle = colors.q;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let x = 0; x <= waveWidth; x++) {
+                    const phase = phasorState.angleRad - (x / waveWidth) * Math.PI * 2;
+                    const y = circleCenterY - Math.sin(phase) * radius;
+                    if (x === 0) ctx.moveTo(waveStartX + x, y);
+                    else ctx.lineTo(waveStartX + x, y);
+                }
+                ctx.stroke();
+
+                // Plot I = cos(theta - x)
+                ctx.strokeStyle = colors.i;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let x = 0; x <= waveWidth; x++) {
+                    const phase = phasorState.angleRad - (x / waveWidth) * Math.PI * 2;
+                    const y = circleCenterY - Math.cos(phase) * radius;
+                    if (x === 0) ctx.moveTo(waveStartX + x, y);
+                    else ctx.lineTo(waveStartX + x, y);
+                }
+                ctx.stroke();
+
+                // Dots at t=0
+                ctx.fillStyle = colors.q;
+                ctx.beginPath();
+                ctx.arc(waveStartX, tipY, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = colors.i;
+                ctx.beginPath();
+                ctx.arc(waveStartX, circleCenterY - cosVal * radius, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = colors.muted;
+                ctx.font = '11px sans-serif';
+                ctx.fillText('Time / Phase Progression →', waveStartX, height - 12);
+            }
+        }
+
+        /* =========================================================================
+           2. TIME-DOMAIN I & Q WAVEFORMS SIMULATION
+           ========================================================================= */
+        const waveCanvas = document.getElementById('waveCanvas');
+        const waveISlider = document.getElementById('waveISlider');
+        const waveQSlider = document.getElementById('waveQSlider');
+
+        let waveState = {
+            I: 0.8,
+            Q: 0.6
+        };
+
+        function updateWaveControls() {
+            waveISlider.value = waveState.I;
+            waveQSlider.value = waveState.Q;
+            document.getElementById('waveIVal').textContent = waveState.I.toFixed(2);
+            document.getElementById('waveQVal').textContent = waveState.Q.toFixed(2);
+
+            const amp = Math.hypot(waveState.I, waveState.Q);
+            const phaseDeg = (Math.atan2(waveState.Q, waveState.I) * 180) / Math.PI;
+            document.getElementById('waveAmpReadout').textContent = amp.toFixed(2);
+            document.getElementById('wavePhaseReadout').textContent = phaseDeg.toFixed(1) + '°';
+            drawWaveforms();
+        }
+
+        window.setWavePreset = function(iVal, qVal) {
+            waveState.I = iVal;
+            waveState.Q = qVal;
+            updateWaveControls();
+        };
+
+        waveISlider.addEventListener('input', (e) => {
+            waveState.I = parseFloat(e.target.value);
+            updateWaveControls();
+        });
+
+        waveQSlider.addEventListener('input', (e) => {
+            waveState.Q = parseFloat(e.target.value);
+            updateWaveControls();
+        });
+
+        function drawWaveforms() {
+            const { ctx, width, height } = setupCanvas(waveCanvas);
+            const colors = getThemeColors();
+            ctx.clearRect(0, 0, width, height);
+
+            const padX = 36;
+            const padY = 28;
+            const plotW = width - padX * 2;
+            const plotH = height - padY * 2;
+            const midY = height / 2;
+            const maxAmpScale = plotH / 2.9; // Allows sum up to sqrt(2) = 1.414 without clipping
+
+            // Grid lines
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1;
+            [-1, -0.5, 0.5, 1].forEach(level => {
+                const y = midY - level * maxAmpScale;
+                ctx.beginPath();
+                ctx.moveTo(padX, y);
+                ctx.lineTo(width - padX, y);
+                ctx.stroke();
+            });
+
+            // Axes
+            ctx.strokeStyle = colors.axis;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(padX, midY);
+            ctx.lineTo(width - padX, midY);
+            ctx.moveTo(padX, padY);
+            ctx.lineTo(padX, height - padY);
+            ctx.stroke();
+
+            ctx.fillStyle = colors.muted;
+            ctx.font = '11px sans-serif';
+            ctx.fillText('+1.0', 6, midY - maxAmpScale + 4);
+            ctx.fillText(' 0.0', 6, midY + 4);
+            ctx.fillText('-1.0', 6, midY + maxAmpScale + 4);
+            ctx.fillText('0°', padX - 5, height - 10);
+            ctx.fillText('180°', padX + plotW * 0.25 - 10, height - 10);
+            ctx.fillText('360°', padX + plotW * 0.5 - 10, height - 10);
+            ctx.fillText('540°', padX + plotW * 0.75 - 10, height - 10);
+            ctx.fillText('720°', padX + plotW - 12, height - 10);
+
+            const cycles = 2; // Show 2 full carrier cycles
+
+            // 1. Draw I * cos(wt)
+            ctx.strokeStyle = colors.i;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px++) {
+                const theta = (px / plotW) * cycles * Math.PI * 2;
+                const val = waveState.I * Math.cos(theta);
+                const y = midY - val * maxAmpScale;
+                if (px === 0) ctx.moveTo(padX + px, y);
+                else ctx.lineTo(padX + px, y);
+            }
+            ctx.stroke();
+
+            // 2. Draw -Q * sin(wt)
+            ctx.strokeStyle = colors.q;
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px++) {
+                const theta = (px / plotW) * cycles * Math.PI * 2;
+                const val = -waveState.Q * Math.sin(theta);
+                const y = midY - val * maxAmpScale;
+                if (px === 0) ctx.moveTo(padX + px, y);
+                else ctx.lineTo(padX + px, y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 3. Draw Combined RF = I*cos(wt) - Q*sin(wt)
+            ctx.strokeStyle = colors.rf;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px++) {
+                const theta = (px / plotW) * cycles * Math.PI * 2;
+                const val = waveState.I * Math.cos(theta) - waveState.Q * Math.sin(theta);
+                const y = midY - val * maxAmpScale;
+                if (px === 0) ctx.moveTo(padX + px, y);
+                else ctx.lineTo(padX + px, y);
+            }
+            ctx.stroke();
+        }
+
+        /* =========================================================================
+           3. IQ CONSTELLATION & QAM PLAYGROUND
+           ========================================================================= */
+        const constellationCanvas = document.getElementById('constellationCanvas');
+        const constWaveCanvas = document.getElementById('constWaveCanvas');
+
+        let constState = {
+            mode: 'QPSK', // 'QPSK' or '16QAM'
+            I: 0.707,
+            Q: 0.707,
+            noise: false,
+            isDragging: false,
+            noiseCloud: []
+        };
+
+        const qpskPoints = [
+            { I:  0.707, Q:  0.707, bits: '11' },
+            { I: -0.707, Q:  0.707, bits: '01' },
+            { I: -0.707, Q: -0.707, bits: '00' },
+            { I:  0.707, Q: -0.707, bits: '10' }
+        ];
+
+        const qam16Points = [];
+        const levels = [-0.9, -0.3, 0.3, 0.9];
+        const grayBits = ['00', '01', '11', '10'];
+        for (let ix = 0; ix < 4; ix++) {
+            for (let iy = 0; iy < 4; iy++) {
+                qam16Points.push({
+                    I: levels[ix],
+                    Q: levels[iy],
+                    bits: grayBits[ix] + grayBits[iy]
+                });
+            }
+        }
+
+        function getActiveConstellation() {
+            return constState.mode === 'QPSK' ? qpskPoints : qam16Points;
+        }
+
+        window.setConstellationMode = function(mode) {
+            constState.mode = mode;
+            document.getElementById('modeQpskBtn').classList.toggle('active', mode === 'QPSK');
+            document.getElementById('mode16QamBtn').classList.toggle('active', mode === '16QAM');
+            const pts = getActiveConstellation();
+            constState.I = pts[0].I;
+            constState.Q = pts[0].Q;
+            generateNoiseCloud();
+            updateConstellationUI();
+        };
+
+        window.toggleNoise = function() {
+            constState.noise = !constState.noise;
+            const btn = document.getElementById('noiseToggleBtn');
+            btn.textContent = `Channel Noise (AWGN): ${constState.noise ? 'ON' : 'OFF'}`;
+            btn.classList.toggle('active', constState.noise);
+            generateNoiseCloud();
+            updateConstellationUI();
+        };
+
+        window.sendRandomSymbol = function() {
+            const pts = getActiveConstellation();
+            const pick = pts[Math.floor(Math.random() * pts.length)];
+            constState.I = pick.I;
+            constState.Q = pick.Q;
+            generateNoiseCloud();
+            updateConstellationUI();
+        };
+
+        function generateNoiseCloud() {
+            constState.noiseCloud = [];
+            if (!constState.noise) return;
+            for (let i = 0; i < 35; i++) {
+                // Box-Muller approximate Gaussian noise
+                const u1 = Math.random() || 0.001;
+                const u2 = Math.random();
+                const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+                const z1 = Math.sqrt(-2.0 * Math.log(u1)) * Math.sin(2.0 * Math.PI * u2);
+                constState.noiseCloud.push({
+                    dI: z0 * 0.08,
+                    dQ: z1 * 0.08
+                });
+            }
+        }
+
+        function findNearestSymbol(I, Q) {
+            const pts = getActiveConstellation();
+            let best = pts[0];
+            let minDist = Infinity;
+            for (const p of pts) {
+                const d = Math.hypot(p.I - I, p.Q - Q);
+                if (d < minDist) {
+                    minDist = d;
+                    best = p;
+                }
+            }
+            return { symbol: best, distance: minDist };
+        }
+
+        function updateConstellationUI() {
+            const { symbol } = findNearestSymbol(constState.I, constState.Q);
+            const mag = Math.hypot(constState.I, constState.Q);
+            const phaseDeg = (Math.atan2(constState.Q, constState.I) * 180) / Math.PI;
+
+            document.getElementById('constBitsReadout').textContent = symbol.bits;
+            const signI = constState.I >= 0 ? '+' : '';
+            const signQ = constState.Q >= 0 ? '+' : '';
+            document.getElementById('constIQReadout').textContent = `(${signI}${constState.I.toFixed(2)}, ${signQ}${constState.Q.toFixed(2)})`;
+            document.getElementById('constMagReadout').textContent = mag.toFixed(2);
+            document.getElementById('constPhaseReadout').textContent = phaseDeg.toFixed(1) + '°';
+
+            drawConstellation();
+            drawConstellationWave();
+        }
+
+        function handleConstellationPointer(e) {
+            const rect = constellationCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            const scale = Math.min(rect.width, rect.height) * 0.38;
+
+            let rawI = (x - cx) / scale;
+            let rawQ = (cy - y) / scale;
+
+            // Clamp to [-1.15, 1.15]
+            rawI = Math.max(-1.15, Math.min(1.15, rawI));
+            rawQ = Math.max(-1.15, Math.min(1.15, rawQ));
+
+            // Snap to ideal constellation point if clicked close to one
+            const { symbol, distance } = findNearestSymbol(rawI, rawQ);
+            if (distance < 0.14) {
+                constState.I = symbol.I;
+                constState.Q = symbol.Q;
+            } else {
+                constState.I = rawI;
+                constState.Q = rawQ;
+            }
+
+            generateNoiseCloud();
+            updateConstellationUI();
+        }
+
+        constellationCanvas.addEventListener('mousedown', (e) => {
+            constState.isDragging = true;
+            handleConstellationPointer(e);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (constState.isDragging) handleConstellationPointer(e);
+        });
+        window.addEventListener('mouseup', () => {
+            constState.isDragging = false;
+        });
+
+        constellationCanvas.addEventListener('touchstart', (e) => {
+            constState.isDragging = true;
+            handleConstellationPointer(e);
+        }, { passive: true });
+        constellationCanvas.addEventListener('touchmove', (e) => {
+            if (constState.isDragging) handleConstellationPointer(e);
+        }, { passive: true });
+        constellationCanvas.addEventListener('touchend', () => {
+            constState.isDragging = false;
+        });
+
+        function drawConstellation() {
+            const { ctx, width, height } = setupCanvas(constellationCanvas);
+            const colors = getThemeColors();
+            ctx.clearRect(0, 0, width, height);
+
+            const cx = width / 2;
+            const cy = height / 2;
+            const scale = Math.min(width, height) * 0.38;
+
+            // Draw Reference Circles
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1;
+            [0.5, 1.0].forEach(r => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            // Draw I and Q Axes
+            ctx.strokeStyle = colors.axis;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(20, cy);
+            ctx.lineTo(width - 20, cy);
+            ctx.moveTo(cx, 20);
+            ctx.lineTo(cx, height - 20);
+            ctx.stroke();
+
+            ctx.fillStyle = colors.i;
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText('In-Phase (I)', width - 78, cy - 8);
+
+            ctx.fillStyle = colors.q;
+            ctx.fillText('Quadrature (Q)', cx + 8, 28);
+
+            // Draw All Ideal Constellation Targets
+            const pts = getActiveConstellation();
+            const nearest = findNearestSymbol(constState.I, constState.Q).symbol;
+
+            pts.forEach(p => {
+                const px = cx + p.I * scale;
+                const py = cy - p.Q * scale;
+                const isSelected = (p === nearest);
+
+                // Decision boundary halo for selected symbol
+                if (isSelected) {
+                    ctx.fillStyle = 'rgba(99, 102, 241, 0.14)';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = isSelected ? colors.main : colors.muted;
+                ctx.beginPath();
+                ctx.arc(px, py, isSelected ? 6.5 : 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = isSelected ? colors.text : colors.muted;
+                ctx.font = isSelected ? 'bold 11px monospace' : '10px monospace';
+                ctx.fillText(p.bits, px + 8, py - 6);
+            });
+
+            // Draw Simulated Received Noise Cloud if enabled
+            if (constState.noise) {
+                ctx.fillStyle = colors.rf;
+                constState.noiseCloud.forEach(n => {
+                    const nx = cx + (constState.I + n.dI) * scale;
+                    const ny = cy - (constState.Q + n.dQ) * scale;
+                    ctx.beginPath();
+                    ctx.arc(nx, ny, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            // Draw Active Vector from Origin to Current (I, Q)
+            const curX = cx + constState.I * scale;
+            const curY = cy - constState.Q * scale;
+
+            // Projection dashed lines
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = colors.i;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(curX, curY);
+            ctx.lineTo(curX, cy);
+            ctx.stroke();
+
+            ctx.strokeStyle = colors.q;
+            ctx.beginPath();
+            ctx.moveTo(curX, curY);
+            ctx.lineTo(cx, curY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Vector arrow
+            ctx.strokeStyle = colors.rf;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+
+            // Active draggable handle
+            ctx.fillStyle = colors.rf;
+            ctx.beginPath();
+            ctx.arc(curX, curY, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawConstellationWave() {
+            const { ctx, width, height } = setupCanvas(constWaveCanvas);
+            const colors = getThemeColors();
+            ctx.clearRect(0, 0, width, height);
+
+            const padX = 24;
+            const midY = height / 2;
+            const plotW = width - padX * 2;
+            const ampScale = (height - 44) / 2.8;
+
+            // Reference unmodulated carrier (cos(wt)) in faint gray
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px++) {
+                const theta = (px / plotW) * 3 * Math.PI * 2;
+                const y = midY - Math.cos(theta) * ampScale;
+                if (px === 0) ctx.moveTo(padX + px, y);
+                else ctx.lineTo(padX + px, y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Center axis
+            ctx.strokeStyle = colors.axis;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padX, midY);
+            ctx.lineTo(width - padX, midY);
+            ctx.stroke();
+
+            // Modulated RF Carrier for selected symbol
+            ctx.strokeStyle = colors.rf;
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            for (let px = 0; px <= plotW; px++) {
+                const theta = (px / plotW) * 3 * Math.PI * 2;
+                const val = constState.I * Math.cos(theta) - constState.Q * Math.sin(theta);
+                const y = midY - val * ampScale;
+                if (px === 0) ctx.moveTo(padX + px, y);
+                else ctx.lineTo(padX + px, y);
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = colors.muted;
+            ctx.font = '11px sans-serif';
+            ctx.fillText('Transmitted RF Symbol Waveform (Dashed = 0° Reference Carrier)', padX, 16);
+        }
+
+        /* =========================================================================
+           MAIN ANIMATION & RESIZE LOOP
+           ========================================================================= */
+        function renderLoop(now) {
+            drawPhasor(now);
+            requestAnimationFrame(renderLoop);
+        }
+
+        window.addEventListener('resize', () => {
+            drawWaveforms();
+            drawConstellation();
+            drawConstellationWave();
+        });
+
+        // Initialize all sections
+        updatePhasorReadouts();
+        updateWaveControls();
+        updateConstellationUI();
+        requestAnimationFrame(renderLoop);
+    </script>
+</body>
+</html>
