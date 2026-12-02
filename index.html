@@ -387,15 +387,88 @@
 
         /* Block Diagram Styling */
         .diagram-container {
+            background-color: #1c1d21;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.25rem;
             overflow-x: auto;
-            padding: 1rem 0;
         }
 
         svg.block-diagram {
             width: 100%;
-            min-width: 720px;
+            max-width: 680px;
+            min-width: 520px;
             height: auto;
             display: block;
+            margin: 0 auto;
+        }
+
+        .arch-node {
+            cursor: pointer;
+            transition: filter 0.2s ease, opacity 0.2s ease;
+        }
+
+        .arch-node:hover {
+            filter: brightness(1.25);
+        }
+
+        .arch-node.selected-node rect,
+        .arch-node.selected-node circle {
+            stroke-width: 3.5 !important;
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.35));
+        }
+
+        @keyframes flowDash {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+
+        .signal-flow-anim {
+            stroke-dasharray: 6, 6;
+            animation: flowDash 0.9s linear infinite;
+        }
+
+        .stage-inspector {
+            margin-top: 1.25rem;
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-main);
+            border-radius: 8px;
+            padding: 1.1rem 1.25rem;
+        }
+
+        .stage-inspector-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .stage-inspector-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--text-primary);
+        }
+
+        .stage-math {
+            font-family: "Cambria Math", "Times New Roman", serif;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 0.55rem 0.9rem;
+            border-radius: 6px;
+            margin-top: 0.65rem;
+            font-size: 1.05rem;
+            overflow-x: auto;
+        }
+
+        .diagram-caption {
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.85rem;
+            margin-top: 0.85rem;
         }
 
         footer {
@@ -645,111 +718,254 @@
             </div>
             <div class="explanation">
                 <p>
-                    How do radios actually generate and recover I and Q signals in hardware or Software-Defined Radio (SDR)?
+                    Real-world transmitters and receivers generate and recover <em>I(t)</em> and <em>Q(t)</em> using a <strong>Local Oscillator (LO)</strong> and a <strong>+90° phase shifter</strong>. Because <code>cos(&omega;<sub>c</sub>t + 90°) = &minus;sin(&omega;<sub>c</sub>t)</code>, multiplying <em>Q(t)</em> by this shifted carrier produces the exact negative-sine quadrature term needed for single-sideband / complex modulation.
                 </p>
                 <p>
-                    <strong>Transmitter (Modulator):</strong> Digital bits are split into two baseband streams, <em>I(t)</em> and <em>Q(t)</em>, converted to analog voltages via DACs, and multiplied by a Local Oscillator (LO). The I branch multiplies by <code>cos(&omega;<sub>c</sub>t)</code>, while the Q branch shifts the LO by 90° to multiply by <code>-sin(&omega;<sub>c</sub>t)</code>. Summing them yields the transmitted RF signal.
-                </p>
-                <p>
-                    <strong>Receiver (Demodulator):</strong> The incoming RF signal is split into two paths and multiplied by the same <code>cos(&omega;<sub>c</sub>t)</code> and <code>-sin(&omega;<sub>c</sub>t)</code> carriers. Low-Pass Filters (LPF) remove the high-frequency 2&omega;<sub>c</sub> mixing products, cleanly recovering the original baseband <em>I(t)</em> and <em>Q(t)</em> signals!
+                    At the receiver, coherent demodulation multiplies the incoming RF wave by <code>cos(&omega;<sub>c</sub>t)</code> and <code>&minus;sin(&omega;<sub>c</sub>t)</code> again. Because <code>cos&sup2;(&omega;<sub>c</sub>t) = &frac12; + &frac12;cos(2&omega;<sub>c</sub>t)</code> and <code>sin&sup2;(&omega;<sub>c</sub>t) = &frac12; &minus; &frac12;cos(2&omega;<sub>c</sub>t)</code>, the Low-Pass Filters (LPF) strip away the <code>2&omega;<sub>c</sub></code> harmonics leaving <code>&frac12;I(t)</code> and <code>&frac12;Q(t)</code>—which are then restored to full scale by the <strong>&times;2</strong> amplitude compensation blocks.
                 </p>
             </div>
 
+            <div class="controls-panel" style="margin-bottom: 1.25rem;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                    <div class="btn-row">
+                        <button id="toggleArchFlowBtn" class="primary" onclick="toggleArchFlow()">Signal Flow Animation: ON</button>
+                        <button onclick="selectArchStage('overview')">Full Chain Overview</button>
+                    </div>
+                    <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+                        Click any block in the diagram below to inspect its equation
+                    </span>
+                </div>
+            </div>
+
             <div class="diagram-container">
-                <svg class="block-diagram" viewBox="0 0 860 280" xmlns="http://www.w3.org/2000/svg">
+                <svg class="block-diagram" viewBox="0 0 640 835" xmlns="http://www.w3.org/2000/svg">
                     <defs>
-                        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                        <!-- Arrowhead Markers -->
+                        <marker id="arr-grey" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8798"/>
                         </marker>
-                        <marker id="arrow-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+                        <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8798"/>
                         </marker>
-                        <marker id="arrow-q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+                        <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8798"/>
                         </marker>
-                        <marker id="arrow-rf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+                        <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c8798"/>
                         </marker>
                     </defs>
 
-                    <!-- Divider between TX and RX -->
-                    <line x1="430" y1="15" x2="430" y2="265" stroke="#94a3b8" stroke-dasharray="6,6" stroke-width="1.5"/>
-                    <text x="215" y="24" text-anchor="middle" fill="#64748b" font-size="13" font-weight="bold">QUADRATURE TRANSMITTER (TX)</text>
-                    <text x="645" y="24" text-anchor="middle" fill="#64748b" font-size="13" font-weight="bold">QUADRATURE RECEIVER (RX)</text>
+                    <!-- =========================================================
+                         TOP HALF: QUADRATURE TRANSMITTER (TX)
+                         ========================================================= -->
+                    <text x="16" y="26" fill="#e5e7eb" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Quadrature transmitter (TX)</text>
 
-                    <!-- TX SIDE -->
-                    <!-- Bit Mapper -->
-                    <rect x="20" y="95" width="75" height="90" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="2"/>
-                    <text x="57" y="136" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Symbol</text>
-                    <text x="57" y="152" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Mapper</text>
+                    <!-- TX Signal Wires -->
+                    <!-- I(t) line from Symbol mapper to top mixer -->
+                    <line x1="145" y1="115" x2="232" y2="115" stroke="#2f7de1" stroke-width="2.6" marker-end="url(#arr-grey)"/>
+                    <line x1="145" y1="115" x2="232" y2="115" stroke="#93c5fd" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+                    <text x="172" y="103" fill="#3b82f6" font-size="15" font-weight="600" font-family="system-ui, sans-serif">I(t)</text>
 
-                    <!-- I Path TX -->
-                    <line x1="95" y1="115" x2="175" y2="115" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
-                    <text x="135" y="107" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="bold">I(t)</text>
-                    <circle cx="195" cy="115" r="16" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
-                    <text x="195" y="120" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+                    <!-- Q(t) line from Symbol mapper to bottom mixer -->
+                    <line x1="145" y1="205" x2="232" y2="205" stroke="#df4b4b" stroke-width="2.6" marker-end="url(#arr-grey)"/>
+                    <line x1="145" y1="205" x2="232" y2="205" stroke="#fca5a5" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+                    <text x="172" y="193" fill="#ef4444" font-size="15" font-weight="600" font-family="system-ui, sans-serif">Q(t)</text>
 
-                    <!-- Q Path TX -->
-                    <line x1="95" y1="165" x2="175" y2="165" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
-                    <text x="135" y="183" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">Q(t)</text>
-                    <circle cx="195" cy="165" r="16" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
-                    <text x="195" y="170" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+                    <!-- LO Routing TX -->
+                    <!-- Stem from LO box up to node -->
+                    <line x1="258" y1="342" x2="258" y2="322" stroke="#7c8798" stroke-width="2.2"/>
+                    <circle cx="258" cy="322" r="4.5" fill="#7c8798"/>
+                    <!-- Straight up through +90 deg block to bottom red mixer -->
+                    <line x1="258" y1="322" x2="258" y2="296" stroke="#7c8798" stroke-width="2.2"/>
+                    <line x1="258" y1="252" x2="258" y2="232" stroke="#7c8798" stroke-width="2.2" marker-end="url(#arr-grey)"/>
+                    <!-- Left bypass around +90 deg block up to top blue mixer -->
+                    <polyline points="258,322 204,322 204,155 258,155 258,142" fill="none" stroke="#7c8798" stroke-width="2.2" marker-end="url(#arr-grey)"/>
 
-                    <!-- TX LO -->
-                    <rect x="155" y="215" width="80" height="36" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
-                    <text x="195" y="237" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LO cos(&omega;t)</text>
-                    <line x1="195" y1="215" x2="195" y2="185" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
-                    <text x="225" y="203" fill="#ef4444" font-size="10" font-weight="bold">-90°</text>
+                    <!-- Carrier Labels TX -->
+                    <text x="275" y="82" fill="#3b82f6" font-size="15" font-weight="600" font-family="system-ui, sans-serif">cos(&omega;ct)</text>
+                    <text x="315" y="254" fill="#ef4444" font-size="15" font-weight="600" font-family="system-ui, sans-serif">&minus;sin(&omega;ct)</text>
 
-                    <!-- TX Summer -->
-                    <line x1="211" y1="115" x2="275" y2="132" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
-                    <line x1="211" y1="165" x2="275" y2="148" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
-                    <circle cx="295" cy="140" r="18" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
-                    <text x="295" y="146" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="bold">+</text>
+                    <!-- Mixer Outputs to Summer -->
+                    <line x1="281" y1="120" x2="413" y2="152" stroke="#2f7de1" stroke-width="2.6" marker-end="url(#arr-grey)"/>
+                    <line x1="281" y1="120" x2="413" y2="152" stroke="#93c5fd" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
 
-                    <!-- RF Output -->
-                    <line x1="313" y1="140" x2="405" y2="140" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-rf)"/>
-                    <text x="360" y="130" text-anchor="middle" fill="#10b981" font-size="12" font-weight="bold">RF Signal</text>
+                    <line x1="281" y1="200" x2="413" y2="168" stroke="#df4b4b" stroke-width="2.6" marker-end="url(#arr-grey)"/>
+                    <line x1="281" y1="200" x2="413" y2="168" stroke="#fca5a5" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
 
-                    <!-- RX SIDE -->
-                    <!-- RF Input Splitter -->
-                    <line x1="455" y1="140" x2="520" y2="140" stroke="#10b981" stroke-width="2.5"/>
-                    <circle cx="520" cy="140" r="4" fill="#10b981"/>
-                    <line x1="520" y1="140" x2="565" y2="115" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-rf)"/>
-                    <line x1="520" y1="140" x2="565" y2="165" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-rf)"/>
+                    <!-- Summer Output RF Signal -->
+                    <line x1="464" y1="160" x2="596" y2="160" stroke="#109b6c" stroke-width="2.8" marker-end="url(#arr-grey)"/>
+                    <line x1="464" y1="160" x2="596" y2="160" stroke="#6ee7b7" stroke-width="2.8" class="arch-flow-overlay signal-flow-anim"/>
+                    <text x="502" y="143" fill="#10b981" font-size="15" font-weight="600" font-family="system-ui, sans-serif">RF signal</text>
 
-                    <!-- RX Mixers -->
-                    <circle cx="585" cy="115" r="16" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
-                    <text x="585" y="120" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+                    <!-- TX Interactive Blocks -->
+                    <!-- Symbol mapper -->
+                    <g class="arch-node" data-stage="tx-mapper" onclick="selectArchStage('tx-mapper')">
+                        <rect x="25" y="88" width="120" height="145" rx="10" fill="#25262b" stroke="#7c5dfa" stroke-width="2"/>
+                        <text x="85" y="156" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">Symbol</text>
+                        <text x="85" y="176" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">mapper</text>
+                    </g>
 
-                    <circle cx="585" cy="165" r="16" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
-                    <text x="585" y="170" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">&times;</text>
+                    <!-- Top Blue Mixer -->
+                    <g class="arch-node" data-stage="tx-mixers" onclick="selectArchStage('tx-mixers')">
+                        <circle cx="258" cy="115" r="23" fill="#25262b" stroke="#2f7de1" stroke-width="2.5"/>
+                        <text x="258" y="122" text-anchor="middle" fill="#f3f4f6" font-size="22" font-weight="700" font-family="system-ui, sans-serif">&times;</text>
+                    </g>
 
-                    <!-- RX LO -->
-                    <rect x="545" y="215" width="80" height="36" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
-                    <text x="585" y="237" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LO cos(&omega;t)</text>
-                    <line x1="585" y1="215" x2="585" y2="185" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
-                    <text x="615" y="203" fill="#ef4444" font-size="10" font-weight="bold">-90°</text>
+                    <!-- Bottom Red Mixer -->
+                    <g class="arch-node" data-stage="tx-mixers" onclick="selectArchStage('tx-mixers')">
+                        <circle cx="258" cy="205" r="23" fill="#25262b" stroke="#df4b4b" stroke-width="2.5"/>
+                        <text x="258" y="212" text-anchor="middle" fill="#f3f4f6" font-size="22" font-weight="700" font-family="system-ui, sans-serif">&times;</text>
+                    </g>
 
-                    <!-- Low Pass Filters -->
-                    <line x1="601" y1="115" x2="645" y2="115" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
-                    <rect x="650" y="99" width="55" height="32" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
-                    <text x="677" y="119" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LPF</text>
+                    <!-- +90 deg Phase Shifter (TX) -->
+                    <g class="arch-node" data-stage="lo-shift" onclick="selectArchStage('lo-shift')">
+                        <rect x="223" y="252" width="70" height="44" rx="8" fill="#3a2729" stroke="#df4b4b" stroke-width="1.8"/>
+                        <text x="258" y="279" text-anchor="middle" fill="#f87171" font-size="15" font-weight="700" font-family="system-ui, sans-serif">+90°</text>
+                    </g>
 
-                    <line x1="601" y1="165" x2="645" y2="165" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
-                    <rect x="650" y="149" width="55" height="32" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
-                    <text x="677" y="169" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">LPF</text>
+                    <!-- LO Box (TX) -->
+                    <g class="arch-node" data-stage="lo-shift" onclick="selectArchStage('lo-shift')">
+                        <rect x="172" y="342" width="172" height="46" rx="8" fill="#25262b" stroke="#7c8798" stroke-width="1.8"/>
+                        <text x="258" y="370" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">LO cos(&omega;ct)</text>
+                    </g>
 
-                    <!-- Demapper -->
-                    <line x1="705" y1="115" x2="755" y2="115" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-i)"/>
-                    <text x="730" y="107" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="bold">I(t)</text>
-                    <line x1="705" y1="165" x2="755" y2="165" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-q)"/>
-                    <text x="730" y="183" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">Q(t)</text>
+                    <!-- Green Summer (+) -->
+                    <g class="arch-node" data-stage="tx-summer" onclick="selectArchStage('tx-summer')">
+                        <circle cx="440" cy="160" r="24" fill="#25262b" stroke="#109b6c" stroke-width="2.5"/>
+                        <text x="440" y="167" text-anchor="middle" fill="#f3f4f6" font-size="22" font-weight="700" font-family="system-ui, sans-serif">+</text>
+                    </g>
 
-                    <rect x="760" y="95" width="80" height="90" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="2"/>
-                    <text x="800" y="136" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Symbol</text>
-                    <text x="800" y="152" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Decoder</text>
+
+                    <!-- =========================================================
+                         HORIZONTAL DIVIDER
+                         ========================================================= -->
+                    <line x1="12" y1="420" x2="628" y2="420" stroke="#374151" stroke-width="1.5"/>
+
+
+                    <!-- =========================================================
+                         BOTTOM HALF: QUADRATURE RECEIVER (RX)
+                         ========================================================= -->
+                    <text x="16" y="452" fill="#e5e7eb" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Quadrature receiver (RX)</text>
+
+                    <!-- RX RF Input & Splitter -->
+                    <text x="25" y="564" fill="#10b981" font-size="15" font-weight="600" font-family="system-ui, sans-serif">RF</text>
+                    <line x1="25" y1="576" x2="76" y2="576" stroke="#109b6c" stroke-width="2.8"/>
+                    <line x1="25" y1="576" x2="76" y2="576" stroke="#6ee7b7" stroke-width="2.8" class="arch-flow-overlay signal-flow-anim"/>
+                    <circle cx="76" cy="576" r="4.5" fill="#109b6c"/>
+
+                    <!-- Split to Top Mixer -->
+                    <line x1="76" y1="576" x2="146" y2="530" stroke="#109b6c" stroke-width="2.8"/>
+                    <line x1="76" y1="576" x2="146" y2="530" stroke="#6ee7b7" stroke-width="2.8" class="arch-flow-overlay signal-flow-anim"/>
+
+                    <!-- Split to Bottom Mixer -->
+                    <line x1="76" y1="576" x2="146" y2="622" stroke="#109b6c" stroke-width="2.8"/>
+                    <line x1="76" y1="576" x2="146" y2="622" stroke="#6ee7b7" stroke-width="2.8" class="arch-flow-overlay signal-flow-anim"/>
+
+                    <!-- LO Routing RX -->
+                    <line x1="170" y1="760" x2="170" y2="740" stroke="#7c8798" stroke-width="2.2"/>
+                    <circle cx="170" cy="740" r="4.5" fill="#7c8798"/>
+                    <!-- Straight up through +90 deg block to bottom red mixer -->
+                    <line x1="170" y1="740" x2="170" y2="714" stroke="#7c8798" stroke-width="2.2"/>
+                    <line x1="170" y1="670" x2="170" y2="646" stroke="#7c8798" stroke-width="2.2"/>
+                    <!-- Left bypass around +90 deg block up to top blue mixer -->
+                    <polyline points="170,740 116,740 116,576 170,576 170,554" fill="none" stroke="#7c8798" stroke-width="2.2"/>
+
+                    <!-- Top Blue RX Path: Mixer -> LPF -> x2 -> Symbol Decoder -->
+                    <line x1="193" y1="530" x2="236" y2="530" stroke="#2f7de1" stroke-width="2.6"/>
+                    <line x1="193" y1="530" x2="236" y2="530" stroke="#93c5fd" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+
+                    <line x1="322" y1="530" x2="352" y2="530" stroke="#2f7de1" stroke-width="2.6"/>
+                    <line x1="322" y1="530" x2="352" y2="530" stroke="#93c5fd" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+
+                    <line x1="414" y1="530" x2="486" y2="530" stroke="#2f7de1" stroke-width="2.6"/>
+                    <line x1="414" y1="530" x2="486" y2="530" stroke="#93c5fd" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+                    <text x="434" y="517" fill="#3b82f6" font-size="15" font-weight="600" font-family="system-ui, sans-serif">I(t)</text>
+
+                    <!-- Bottom Red RX Path: Mixer -> LPF -> x2 -> Symbol Decoder -->
+                    <line x1="193" y1="622" x2="236" y2="622" stroke="#df4b4b" stroke-width="2.6"/>
+                    <line x1="193" y1="622" x2="236" y2="622" stroke="#fca5a5" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+
+                    <line x1="322" y1="622" x2="352" y2="622" stroke="#df4b4b" stroke-width="2.6"/>
+                    <line x1="322" y1="622" x2="352" y2="622" stroke="#fca5a5" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+
+                    <line x1="414" y1="622" x2="486" y2="622" stroke="#df4b4b" stroke-width="2.6"/>
+                    <line x1="414" y1="622" x2="486" y2="622" stroke="#fca5a5" stroke-width="2.6" class="arch-flow-overlay signal-flow-anim"/>
+                    <text x="434" y="609" fill="#ef4444" font-size="15" font-weight="600" font-family="system-ui, sans-serif">Q(t)</text>
+
+                    <!-- RX Interactive Blocks -->
+                    <!-- Top Blue Mixer -->
+                    <g class="arch-node" data-stage="rx-mixers" onclick="selectArchStage('rx-mixers')">
+                        <circle cx="170" cy="530" r="23" fill="#25262b" stroke="#2f7de1" stroke-width="2.5"/>
+                        <text x="170" y="537" text-anchor="middle" fill="#f3f4f6" font-size="22" font-weight="700" font-family="system-ui, sans-serif">&times;</text>
+                    </g>
+
+                    <!-- Bottom Red Mixer -->
+                    <g class="arch-node" data-stage="rx-mixers" onclick="selectArchStage('rx-mixers')">
+                        <circle cx="170" cy="622" r="23" fill="#25262b" stroke="#df4b4b" stroke-width="2.5"/>
+                        <text x="170" y="629" text-anchor="middle" fill="#f3f4f6" font-size="22" font-weight="700" font-family="system-ui, sans-serif">&times;</text>
+                    </g>
+
+                    <!-- +90 deg Phase Shifter (RX) -->
+                    <g class="arch-node" data-stage="lo-shift" onclick="selectArchStage('lo-shift')">
+                        <rect x="135" y="670" width="70" height="44" rx="8" fill="#3a2729" stroke="#df4b4b" stroke-width="1.8"/>
+                        <text x="170" y="697" text-anchor="middle" fill="#f87171" font-size="15" font-weight="700" font-family="system-ui, sans-serif">+90°</text>
+                    </g>
+
+                    <!-- LO Box (RX) -->
+                    <g class="arch-node" data-stage="lo-shift" onclick="selectArchStage('lo-shift')">
+                        <rect x="84" y="760" width="172" height="46" rx="8" fill="#25262b" stroke="#7c8798" stroke-width="1.8"/>
+                        <text x="170" y="788" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">LO cos(&omega;ct)</text>
+                    </g>
+
+                    <!-- Top Blue LPF -->
+                    <g class="arch-node" data-stage="rx-lpf" onclick="selectArchStage('rx-lpf')">
+                        <rect x="236" y="507" width="86" height="46" rx="8" fill="#25262b" stroke="#2f7de1" stroke-width="2"/>
+                        <text x="279" y="535" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">LPF</text>
+                    </g>
+
+                    <!-- Bottom Red LPF -->
+                    <g class="arch-node" data-stage="rx-lpf" onclick="selectArchStage('rx-lpf')">
+                        <rect x="236" y="599" width="86" height="46" rx="8" fill="#25262b" stroke="#df4b4b" stroke-width="2"/>
+                        <text x="279" y="627" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">LPF</text>
+                    </g>
+
+                    <!-- Top Blue x2 Gain -->
+                    <g class="arch-node" data-stage="rx-gain" onclick="selectArchStage('rx-gain')">
+                        <rect x="352" y="507" width="62" height="46" rx="8" fill="#25262b" stroke="#2f7de1" stroke-width="2"/>
+                        <text x="383" y="535" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">&times;2</text>
+                    </g>
+
+                    <!-- Bottom Red x2 Gain -->
+                    <g class="arch-node" data-stage="rx-gain" onclick="selectArchStage('rx-gain')">
+                        <rect x="352" y="599" width="62" height="46" rx="8" fill="#25262b" stroke="#df4b4b" stroke-width="2"/>
+                        <text x="383" y="627" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">&times;2</text>
+                    </g>
+
+                    <!-- Symbol Decoder -->
+                    <g class="arch-node" data-stage="rx-decoder" onclick="selectArchStage('rx-decoder')">
+                        <rect x="486" y="503" width="128" height="145" rx="10" fill="#25262b" stroke="#7c5dfa" stroke-width="2"/>
+                        <text x="550" y="571" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">Symbol</text>
+                        <text x="550" y="591" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600" font-family="system-ui, sans-serif">decoder</text>
+                    </g>
                 </svg>
+
+                <p class="diagram-caption">
+                    Ideal quadrature modulation and coherent demodulation, with amplitude compensation.
+                </p>
+            </div>
+
+            <!-- Interactive Equation & Stage Inspector -->
+            <div class="stage-inspector" id="archInspector">
+                <div class="stage-inspector-header">
+                    <span class="stage-inspector-title" id="archStageTitle">Full Chain Overview: Ideal Quadrature Transceiver</span>
+                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Interactive Stage Inspector</span>
+                </div>
+                <p id="archStageDesc" style="color: var(--text-secondary); font-size: 0.95rem;">
+                    Incoming bits are mapped to baseband levels <strong>I(t)</strong> and <strong>Q(t)</strong>, upconverted onto orthogonal carriers <code>cos(&omega;<sub>c</sub>t)</code> and <code>&minus;sin(&omega;<sub>c</sub>t)</code>, summed into a real RF signal, and coherently demodulated back into clean baseband symbols.
+                </p>
+                <div class="stage-math" id="archStageMath">
+                    s<sub>RF</sub>(t) = <span class="i-color">I(t)cos(&omega;<sub>c</sub>t)</span> &minus; <span class="q-color">Q(t)sin(&omega;<sub>c</sub>t)</span> &nbsp;&rarr;&nbsp; RX LPF + (&times;2) &nbsp;&rarr;&nbsp; <span class="i-color">I(t)</span>, <span class="q-color">Q(t)</span>
+                </div>
             </div>
         </section>
     </main>
@@ -759,6 +975,80 @@
     </footer>
 
     <script>
+        /* =========================================================================
+           4. INTERACTIVE ARCHITECTURE INSPECTOR & FLOW ANIMATION
+           ========================================================================= */
+        const archStages = {
+            'overview': {
+                title: 'Full Chain Overview: Ideal Quadrature Transceiver',
+                desc: 'Incoming bits are mapped to baseband levels I(t) and Q(t), upconverted onto orthogonal carriers cos(ωct) and −sin(ωct), summed into a real RF signal, and coherently demodulated back into clean baseband symbols.',
+                math: 's<sub>RF</sub>(t) = <span class="i-color">I(t)cos(&omega;<sub>c</sub>t)</span> &minus; <span class="q-color">Q(t)sin(&omega;<sub>c</sub>t)</span> &nbsp;&rarr;&nbsp; RX LPF + (&times;2) &nbsp;&rarr;&nbsp; <span class="i-color">I(t)</span>, <span class="q-color">Q(t)</span>'
+            },
+            'tx-mapper': {
+                title: '1. Symbol Mapper (Baseband IQ Generation)',
+                desc: 'Groups of incoming binary bits (e.g., 2 bits for QPSK or 4 bits for 16-QAM) are mapped to discrete baseband voltage amplitudes I(t) and Q(t), shaped by pulse-shaping filters.',
+                math: 'Bits &rarr; (<span class="i-color">I(t)</span>, <span class="q-color">Q(t)</span>) &isin; Constellation Alphabet'
+            },
+            'lo-shift': {
+                title: '2. Local Oscillator (LO) & +90° Phase Shifter',
+                desc: 'A single local oscillator generates cos(ωct). Advancing its phase by +90° (+π/2 radians) produces −sin(ωct) via the trigonometric identity cos(θ + 90°) = −sin(θ), guaranteeing exact 90° orthogonality between the I and Q branches.',
+                math: 'cos(&omega;<sub>c</sub>t + 90&deg;) = cos(&omega;<sub>c</sub>t)cos(90&deg;) &minus; sin(&omega;<sub>c</sub>t)sin(90&deg;) = <span class="q-color">&minus;sin(&omega;<sub>c</sub>t)</span>'
+            },
+            'tx-mixers': {
+                title: '3. TX Upconversion Mixers (×)',
+                desc: 'Each baseband stream is multiplied by its respective high-frequency carrier, shifting the baseband spectrum up to the carrier frequency ωc.',
+                math: 'I-branch: <span class="i-color">I(t)&middot;cos(&omega;<sub>c</sub>t)</span> &nbsp;|&nbsp; Q-branch: <span class="q-color">Q(t)&middot;[&minus;sin(&omega;<sub>c</sub>t)]</span>'
+            },
+            'tx-summer': {
+                title: '4. RF Summer (+)',
+                desc: 'The two orthogonal modulated waves are linearly summed into a single real-valued RF signal ready for power amplification and antenna transmission.',
+                math: '<span class="rf-color">s<sub>RF</sub>(t)</span> = <span class="i-color">I(t)cos(&omega;<sub>c</sub>t)</span> &minus; <span class="q-color">Q(t)sin(&omega;<sub>c</sub>t)</span> = Re{ [I(t) + jQ(t)] e<sup>j&omega;<sub>c</sub>t</sup> }'
+            },
+            'rx-mixers': {
+                title: '5. RX Coherent Downconversion Mixers (×)',
+                desc: 'The received RF signal is split and multiplied by synchronized local copies of cos(ωct) and −sin(ωct). Using trigonometric product identities, each branch produces a baseband term scaled by ½ plus a double-frequency image at 2ωc.',
+                math: 'I-mixer: s<sub>RF</sub>(t)cos(&omega;<sub>c</sub>t) = <span class="i-color">&frac12;I(t)</span> + &frac12;I(t)cos(2&omega;<sub>c</sub>t) &minus; &frac12;Q(t)sin(2&omega;<sub>c</sub>t)<br>Q-mixer: s<sub>RF</sub>(t)[&minus;sin(&omega;<sub>c</sub>t)] = <span class="q-color">&frac12;Q(t)</span> &minus; &frac12;Q(t)cos(2&omega;<sub>c</sub>t) &minus; &frac12;I(t)sin(2&omega;<sub>c</sub>t)'
+            },
+            'rx-lpf': {
+                title: '6. Low-Pass Filters (LPF)',
+                desc: 'The Low-Pass Filters reject all high-frequency 2ωc sum-frequency terms created during mixing, isolating the pure baseband signals—each attenuated by a factor of ½.',
+                math: 'LPF Out (I): <span class="i-color">&frac12;I(t)</span> &nbsp;|&nbsp; LPF Out (Q): <span class="q-color">&frac12;Q(t)</span>'
+            },
+            'rx-gain': {
+                title: '7. Amplitude Compensation (×2 Gain)',
+                desc: 'Because coherent mixing splits signal power between baseband (DC) and 2ωc, the LPF output has half the original amplitude. Multiplying by ×2 restores the exact original I(t) and Q(t) voltage levels.',
+                math: '2 &times; [<span class="i-color">&frac12;I(t)</span>] = <span class="i-color">I(t)</span> &nbsp;|&nbsp; 2 &times; [<span class="q-color">&frac12;Q(t)</span>] = <span class="q-color">Q(t)</span>'
+            },
+            'rx-decoder': {
+                title: '8. Symbol Decoder (Slicer / Demapper)',
+                desc: 'The restored analog I(t) and Q(t) waveforms are sampled at symbol intervals by ADCs and matched to the nearest constellation coordinate to recover the transmitted digital bits.',
+                math: '(<span class="i-color">I(t)</span>, <span class="q-color">Q(t)</span>) &rarr; Minimum Euclidean Distance &rarr; Recovered Bits'
+            }
+        };
+
+        let archFlowEnabled = true;
+
+        window.toggleArchFlow = function() {
+            archFlowEnabled = !archFlowEnabled;
+            const btn = document.getElementById('toggleArchFlowBtn');
+            btn.textContent = `Signal Flow Animation: ${archFlowEnabled ? 'ON' : 'OFF'}`;
+            btn.classList.toggle('primary', archFlowEnabled);
+            document.querySelectorAll('.arch-flow-overlay').forEach(el => {
+                el.style.display = archFlowEnabled ? 'inline' : 'none';
+            });
+        };
+
+        window.selectArchStage = function(stageKey) {
+            const info = archStages[stageKey] || archStages['overview'];
+            document.getElementById('archStageTitle').textContent = info.title;
+            document.getElementById('archStageDesc').textContent = info.desc;
+            document.getElementById('archStageMath').innerHTML = info.math;
+
+            document.querySelectorAll('.arch-node').forEach(node => {
+                node.classList.toggle('selected-node', node.getAttribute('data-stage') === stageKey);
+            });
+        };
+
         /**
          * Utility to handle High-DPI (Retina) scaling on HTML5 Canvases
          */
